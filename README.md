@@ -10,7 +10,7 @@ Built for the **[Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-2B52E0?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-0F172A?style=flat-square&logo=tailwindcss)
 ![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-FF7058?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-15803D?style=flat-square)
+![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-64748B?style=flat-square)
 
 ---
 
@@ -194,4 +194,4 @@ npm run smoke:sarvam   # Live 5-call Sarvam API verification (< ₹0.30)
 
 ## License
 
-Licensed under the [MIT License](./LICENSE).
+Copyright (c) 2026 Sharatkumar Naik. **All Rights Reserved.** See [LICENSE](./LICENSE) for details.
