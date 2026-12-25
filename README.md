@@ -1,2 +1,197 @@
-# firstshift
-A voice-first, multilingual AI workplace communication simulator helping India's first-time job seekers practise real-world conversations in English with personalized Kannada and English coaching. Powered by Sarvam AI.
+# FirstShift
+
+> **Your first day shouldn't be your first practice.**
+
+A voice-first, multilingual AI workplace communication simulator helping India's first-time job seekers practise real-world retail conversations in English, with personalized coaching in **Kannada (ಕನ್ನಡ)** and **English**.
+
+Built for the **[Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon)** — *Learn a New Skill* track.
+
+![Next.js](https://img.shields.io/badge/Next.js-15%20App%20Router-14213D?style=flat-square&logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-2B52E0?style=flat-square&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-0F172A?style=flat-square&logo=tailwindcss)
+![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-FF7058?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-15803D?style=flat-square)
+
+---
+
+## Why FirstShift?
+
+First-time frontline workers in India often have the qualifications for a role, yet little opportunity to rehearse real workplace conversations without the pressure of making mistakes in front of customers or supervisors. Learners from regional-language backgrounds face an extra hurdle when responding spontaneously in English.
+
+**FirstShift** bridges that gap with short, repeatable simulations grounded in real job goals—not accent grading, grammar policing, or generic chat.
+
+> *Practise in the language your job requires. Learn in the language you understand.*
+
+---
+
+## Core Learning Loop
+
+1. **Prepare** — Pick one of three retail scenarios, read the role and fixed facts in English or Kannada, and review four clear communication objectives.
+2. **Practise** — Hear the character's opening line and reply by **voice** (editable transcript via `saaras:v4`) or **text** across up to 6 turns with an adaptive character (`sarvam-105b-conversations`).
+3. **Evaluate** — Receive objective-level coaching (`0 / 1 / 2` per objective) backed by exact verbatim quotes from your submitted replies, with explanations and playable audio in Kannada or English (`bulbul:v4-flash`).
+4. **Retry & Compare** — Rehearse the same scenario under the identical rubric version and track exact unrounded percentage-point improvement locally in your browser.
+
+---
+
+## MVP Scenarios
+
+| Scenario | Difficulty | Setting & Character | Fixed Facts & Policy |
+|---|---|---|---|
+| **Helping a customer** | Beginner (`3–5 min`) | Electronics retail store · **Rohan** | ₹500 budget, everyday wired earphones, compatible ₹399 option. No invented inventory or warranties. |
+| **Handling an unhappy customer** | Intermediate (`4–5 min`) | Returns counter · **Ananya** | Faulty item bought yesterday with receipt. **Supervisor authorization required** for any refund or exchange. |
+| **Communicating with a supervisor** | Advanced (`4–5 min`) | Store floor pre-rush · **Meera** | Empty product shelf, backroom stock not yet verified. Do not invent stock counts; supervisor decides next action. |
+
+---
+
+## Sarvam AI Integration
+
+All Sarvam API calls run **strictly server-side** inside Next.js Node.js Route Handlers using `api-subscription-key`. No credentials or raw upstream payloads ever reach the browser.
+
+| Capability | Model | Endpoint | Purpose | Smoke-Test Latency* |
+|---|---|---|---|---|
+| Speech-to-Text | `saaras:v4` | `POST /speech-to-text` | Transcribe learner audio (`mode=codemix`, `language_code=unknown`) into editable text | `251 ms` |
+| Roleplay Dialogue | `sarvam-105b-conversations` | `POST /v2/chat/completions` | Concise, in-character English responses with reasoning disabled | `445 ms` |
+| Evaluation & Coaching | `sarvam-105b` | `POST /v2/chat/completions` | Strict `json_schema` evaluation (`reasoning_effort: "none"`) with Kannada/English coaching | `419 ms` |
+| Text-to-Speech | `bulbul:v4-flash` | `POST /text-to-speech` | Natural `en-IN` character voice and `kn-IN` / `en-IN` coaching playback (`mp3`) | `487–569 ms` |
+
+\* *Measured from a single live 5-call smoke test (`npm run smoke:sarvam`) on 25 December 2026 (< ₹0.30 total estimated cost). Not an SLA guarantee.*
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser["Browser (Mobile-First 390px & Desktop 1440px)"]
+        UI["7 Next.js App Router Screens"]
+        REC["MediaRecorder + CachedAudioPlayer"]
+        LS["localStorage (prefs + up to 30 attempts)"]
+    end
+
+    subgraph Server["Next.js Node.js API Routes"]
+        API["/api/sessions/* (same-origin + HttpOnly cookie)"]
+        GUARD["Quota, Rate Limit & Budget Circuit Breaker"]
+        STORE["SessionStore (Upstash Redis / Dev Memory)"]
+        EVAL["Evidence Validator & Deterministic Scorer"]
+        SARVAM["SarvamAdapter (live REST / mock dev mode)"]
+    end
+
+    UI <-->|HTTPS| API
+    UI --- REC
+    UI --- LS
+    API --> GUARD
+    GUARD --> STORE
+    API --> SARVAM
+    API --> EVAL
+```
+
+### Key Technical Decisions
+- **Guest-first, zero mandatory auth:** Opaque `HttpOnly` cookie binds anonymous sessions server-side; completed history stays local in `localStorage`.
+- **Deterministic scoring outside the LLM:** The model returns per-objective scores (`0 | 1 | 2`) with verbatim learner-only `turnId` quotes. The server rejects fabricated quotes, character-only citations, missing/duplicate objectives, or non-zero scores without evidence—and computes `totalPoints / 8 × 100` in TypeScript.
+- **Credit protection & budget ledger:**
+  - `SARVAM_MODE=mock` is the default for development (0 credits spent; displays a clear *"Simulated mode"* banner).
+  - Hard per-session caps: 6 learner turns, 8 STT calls, 7 roleplay calls, 2 evaluation calls, 10 TTS calls / 2,600 characters.
+  - Global rate limits and spend circuit breakers (`DEMO_ENABLED`, `DEMO_TOTAL_ATTEMPTS`, `DEMO_BUDGET_LIMIT_INR`, `DEMO_STARTS_PER_HOUR`).
+  - Client-side in-memory audio blob caching ensures replaying audio never triggers a duplicate TTS call.
+- **Fail-closed production storage:** `STORE_MODE=upstash` is required when `NODE_ENV=production` and `SARVAM_MODE=live`.
+
+---
+
+## Screens & Routes
+
+| Route | Screen | Highlights |
+|---|---|---|
+| `/` | Landing & Onboarding | Product promise, Kannada/English selector, privacy notice, 4-step loop |
+| `/scenarios` | Scenario Library | First-time / returning banner, 3 retail scenario cards with local status |
+| `/scenarios/[scenarioId]` | Scenario Briefing | Bilingual context, character portrait, 4 objectives, microphone notice |
+| `/practice/[scenarioId]` | Immersive Practice Room | Voice recording (25s cap) & editable transcript, text fallback, audio replay/stop, abandon dialog |
+| `/reports/[attemptId]` | Coaching Report | Score summary, 4 objective evidence cards, Kannada/English audio coaching, transcript review, AI disclaimer |
+| `/compare/[attemptId]` | Retry Comparison | Same-scenario/rubric before-after scores, exact signed delta (`pp`), objective diffs |
+| `/progress` | Progress & Settings | Latest/best scores, history + empty state, synced language switch, `Clear Local History` |
+
+---
+
+## Local Setup
+
+### Prerequisites
+- Node.js `>= 20` (tested on Node `24.13.1`)
+- npm `>= 10`
+- A Sarvam AI API key (only needed for `SARVAM_MODE=live`)
+
+### Quick Start
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Configure environment variables
+cp .env.example .env
+# Add your SARVAM_API_KEY inside .env (never commit .env or use NEXT_PUBLIC_)
+
+# 3. Start locally in mock mode (0 Sarvam credits spent)
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+### Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `SARVAM_API_KEY` | *(required for live)* | Server-side Sarvam API subscription key |
+| `SARVAM_MODE` | `mock` | `mock` (0 credits, badged in UI) or `live` |
+| `SARVAM_STT_MODEL` | `saaras:v4` | Speech-to-text model |
+| `SARVAM_ROLEPLAY_MODEL` | `sarvam-105b-conversations` | Conversational roleplay model |
+| `SARVAM_EVALUATOR_MODEL` | `sarvam-105b` | Structured evaluation model |
+| `SARVAM_TTS_MODEL` | `bulbul:v4-flash` | Text-to-speech model |
+| `SARVAM_EN_VOICE` | `simran_en_customer` | Verified v4 English character persona |
+| `SARVAM_KN_VOICE` | `shubh_enhi_ads` | Verified v4 Kannada coaching persona |
+| `STORE_MODE` | `memory` (dev/mock) / `upstash` (prod live) | Expiring session & quota store |
+| `UPSTASH_REDIS_REST_URL` | — | Upstash Redis REST URL (required for prod live) |
+| `UPSTASH_REDIS_REST_TOKEN` | — | Upstash Redis REST token (required for prod live) |
+| `RATE_LIMIT_HASH_SECRET` | dev fallback | Random HMAC secret for hashed rate-limit keys |
+| `DEMO_ENABLED` | `true` | Kill switch to pause public sessions |
+| `DEMO_TOTAL_ATTEMPTS` | `120` | Global funded-attempt cap |
+| `DEMO_BUDGET_LIMIT_INR` | `600` | Estimated INR spend circuit breaker |
+| `DEMO_STARTS_PER_HOUR` | `6` | Hourly session-start cap per anonymous client |
+
+---
+
+## Verification
+
+```bash
+npm run typecheck      # TypeScript strict check
+npm run test           # Vitest unit tests (scoring, evidence validator, quota caps)
+npm run build          # Production Next.js build
+npm run smoke:sarvam   # Live 5-call Sarvam API verification (< ₹0.30)
+```
+
+**Current status:**
+- `tsc --noEmit`: 0 errors
+- `vitest run`: 11 / 11 unit tests passing
+- `next build`: Clean production build (103 kB shared First Load JS)
+- Client bundle audit: 0 occurrences of `SARVAM_API_KEY` in `.next/static`
+- Browser QA (mock mode): End-to-end flow verified across all 7 screens at `1440×900` and `390×844` with 0 console errors and 0 failed requests
+
+---
+
+## Privacy, Safety & Limitations
+
+- Raw audio is transient—never stored by FirstShift in Redis or `localStorage`.
+- Learners receive a clear notice before first voice capture and are reminded not to share personal contact details or IDs.
+- AI coaching scores are **practice estimates**, not accent tests, certifications, or hiring assessments. Automated transcription and evaluation can occasionally make mistakes; transcripts stay editable and reviewable.
+- Local progress is stored in the browser and does not sync across devices.
+- Production public deployment requires Upstash Redis credentials and verifying Model API retention settings in your Sarvam workspace.
+
+---
+
+## Project Documents
+
+- [FirstShift-PRD-v1.0.md](./FirstShift-PRD-v1.0.md) — Product requirements, scenarios, rubric, and acceptance criteria
+- [FirstShift-System-Architecture-v1.0.md](./FirstShift-System-Architecture-v1.0.md) — Architecture, Sarvam API contracts, security, and cost estimates
+
+---
+
+## License
+
+Licensed under the [MIT License](./LICENSE).
