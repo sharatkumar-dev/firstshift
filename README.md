@@ -90,6 +90,7 @@ flowchart LR
 - **Deterministic scoring outside the LLM:** The model returns per-objective scores (`0 | 1 | 2`) with verbatim learner-only `turnId` quotes. The server rejects fabricated quotes, character-only citations, missing/duplicate objectives, or non-zero scores without evidence—and computes `totalPoints / 8 × 100` in TypeScript.
 - **Credit protection & budget ledger:**
   - `SARVAM_MODE=mock` is the default for development (0 credits spent; displays a clear *"Simulated mode"* banner).
+  - Persist evaluation attempt counters before provider calls, so errors cannot reset the evaluation allowance.
   - Hard per-session caps: 6 learner turns, 8 STT calls, 7 roleplay calls, 2 evaluation calls, 10 TTS calls / 2,600 characters.
   - Global rate limits and spend circuit breakers (`DEMO_ENABLED`, `DEMO_TOTAL_ATTEMPTS`, `DEMO_BUDGET_LIMIT_INR`, `DEMO_STARTS_PER_HOUR`).
   - Client-side in-memory audio blob caching ensures replaying audio never triggers a duplicate TTS call.
@@ -168,7 +169,7 @@ npm run smoke:sarvam   # Live 5-call Sarvam API verification (< ₹0.30)
 
 **Current status:**
 - `tsc --noEmit`: 0 errors
-- `vitest run`: 11 / 11 unit tests passing
+- `vitest run`: 13 / 13 unit tests passing
 - `next build`: Clean production build (103 kB shared First Load JS)
 - Client bundle audit: 0 occurrences of `SARVAM_API_KEY` in `.next/static`
 - Browser QA (mock mode): End-to-end flow verified across all 7 screens at `1440×900` and `390×844` with 0 console errors and 0 failed requests

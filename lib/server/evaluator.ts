@@ -6,6 +6,14 @@ import type { ActiveSession, Assessment, Scenario } from "@/lib/shared/types";
 import { AppError } from "./errors";
 import { recordUsage, reserveSessionCall } from "./quota";
 import type { SarvamAdapter } from "./sarvam/types";
+import { getSessionStore } from "./session-store";
+
+/** Persist the allowance before contacting Sarvam, even if the request fails. */
+async function reserveEvaluationAttempt(session: ActiveSession): Promise<void> {
+  await reserveSessionCall(session, "eval");
+  await getSessionStore().saveSession(session);
+  await recordUsage({ evalCalls: 1 });
+}
 
 /**
  * Runs structured evaluation with strict local validation and one bounded
@@ -18,7 +26,7 @@ export async function runValidatedEvaluation(params: {
 }): Promise<Assessment> {
   const { session, scenario, adapter } = params;
 
-  await reserveSessionCall(session, "eval");
+  await reserveEvaluationAttempt(session);
   const firstAttempt = await adapter.generateEvaluation({
     scenario,
     transcript: session.turns,
@@ -26,7 +34,6 @@ export async function runValidatedEvaluation(params: {
   });
 
   await recordUsage({
-    evalCalls: 1,
     llmInputTokens: firstAttempt.inputTokens,
     llmOutputTokens: firstAttempt.outputTokens,
   });
@@ -41,7 +48,7 @@ export async function runValidatedEvaluation(params: {
 
   if (!validated && !firstValidation.ok) {
     // One bounded repair call sharing the session's eval allowance
-    await reserveSessionCall(session, "eval");
+    await reserveEvaluationAttempt(session);
     const repairAttempt = await adapter.generateEvaluation({
       scenario,
       transcript: session.turns,
@@ -50,7 +57,6 @@ export async function runValidatedEvaluation(params: {
     });
 
     await recordUsage({
-      evalCalls: 1,
       llmInputTokens: repairAttempt.inputTokens,
       llmOutputTokens: repairAttempt.outputTokens,
     });
