@@ -1,5 +1,4 @@
 import { LIMITS, TIMEOUTS_MS } from "@/lib/shared/constants";
-import { ASSESSMENT_JSON_SCHEMA } from "@/lib/shared/schemas";
 import type { Language, Scenario, Turn } from "@/lib/shared/types";
 import { getServerConfig } from "../env";
 import { AppError } from "../errors";
@@ -262,27 +261,10 @@ export class LiveSarvamAdapter implements SarvamAdapter {
       params.repairErrors
     );
 
-    const makeBody = (useStrictSchema: boolean) =>
-      JSON.stringify({
-        model: cfg.evaluatorModel,
-        stream: false,
-        temperature: 0.2,
-        reasoning_effort: "none",
-        max_tokens: 1800,
-        response_format: useStrictSchema
-          ? {
-              type: "json_schema",
-              json_schema: {
-                name: "firstshift_assessment",
-                strict: true,
-                schema: ASSESSMENT_JSON_SCHEMA,
-              },
-            }
-          : { type: "json_object" },
-        messages,
-      });
-
-    let res = await fetchWithTimeout(
+    // Live testing (27 Dec 2026) showed json_object + reasoning_effort="none"
+    // produces reliable, grounded Kannada & English JSON (~620 tokens, finish="stop"),
+    // whereas strict json_schema triggered whitespace truncation loops on Kannada output.
+    const res = await fetchWithTimeout(
       `${cfg.sarvamBaseUrl}/v2/chat/completions`,
       {
         method: "POST",
@@ -290,26 +272,18 @@ export class LiveSarvamAdapter implements SarvamAdapter {
           "api-subscription-key": this.getKey(),
           "Content-Type": "application/json",
         },
-        body: makeBody(true),
+        body: JSON.stringify({
+          model: cfg.evaluatorModel,
+          stream: false,
+          temperature: 0.2,
+          reasoning_effort: "none",
+          max_tokens: 1800,
+          response_format: { type: "json_object" },
+          messages,
+        }),
       },
       TIMEOUTS_MS.EVALUATE
     );
-
-    if (res.status === 400) {
-      // Fallback to documented json_object mode if strict schema rejected
-      res = await fetchWithTimeout(
-        `${cfg.sarvamBaseUrl}/v2/chat/completions`,
-        {
-          method: "POST",
-          headers: {
-            "api-subscription-key": this.getKey(),
-            "Content-Type": "application/json",
-          },
-          body: makeBody(false),
-        },
-        TIMEOUTS_MS.EVALUATE
-      );
-    }
 
     if (!res.ok) {
       throw mapUpstreamStatus(res.status, "Coaching evaluation");
@@ -321,7 +295,11 @@ export class LiveSarvamAdapter implements SarvamAdapter {
       usage?: { prompt_tokens?: number; completion_tokens?: number };
     };
 
-    const content = data.choices?.[0]?.message?.content?.trim() || "";
+    const rawContent = data.choices?.[0]?.message?.content?.trim() || "";
+    const content = rawContent
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
     if (!content) {
       throw new AppError(
         502,

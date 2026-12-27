@@ -22,8 +22,23 @@ export function estimateLlmCostInr(
   );
 }
 
+export async function assertBurstLimit(ipHash: string): Promise<void> {
+  const cfg = getServerConfig();
+  const store = getSessionStore();
+  const burstCount = await store.incrementCounter(`burst:ip:${ipHash}`, 60);
+  if (burstCount > cfg.demoBurstPerMinuteIp) {
+    throw new AppError(
+      429,
+      "RATE_LIMITED",
+      "Too many requests right now. Please wait a moment and try again.",
+      true
+    );
+  }
+}
+
 export async function assertDemoOpenForNewSession(
-  clientKey: string
+  guestHash: string,
+  ipHash?: string
 ): Promise<void> {
   const cfg = getServerConfig();
   if (!cfg.demoEnabled) {
@@ -37,9 +52,25 @@ export async function assertDemoOpenForNewSession(
 
   const store = getSessionStore();
 
-  // Hourly rate limit per anonymous client
+  // Independent IP-level hourly limit (prevents cookie-reset bypass)
+  if (ipHash) {
+    const ipStartsThisHour = await store.incrementCounter(
+      `starts:ip:${ipHash}`,
+      3600
+    );
+    if (ipStartsThisHour > cfg.demoStartsPerHourIp) {
+      throw new AppError(
+        429,
+        "RATE_LIMITED",
+        "Too many practice sessions started from this network recently. Please try again later.",
+        true
+      );
+    }
+  }
+
+  // Hourly rate limit per anonymous browser/cookie
   const startsThisHour = await store.incrementCounter(
-    `starts:${clientKey}`,
+    `starts:guest:${guestHash}`,
     3600
   );
   if (startsThisHour > cfg.demoStartsPerHour) {
@@ -54,19 +85,21 @@ export async function assertDemoOpenForNewSession(
   // Only enforce paid credit caps in live mode
   if (cfg.sarvamMode === "live") {
     const ledger = await store.getUsageSnapshot();
-    if (ledger.totalAttempts >= cfg.demoTotalAttempts) {
-      throw new AppError(
-        503,
-        "BUDGET_REACHED",
-        "The hackathon demo credit limit has been reached.",
-        false
-      );
-    }
     if (ledger.estimatedInr >= cfg.demoBudgetLimitInr) {
       throw new AppError(
         503,
         "BUDGET_REACHED",
         "The hackathon demo spend guardrail has been reached.",
+        false
+      );
+    }
+    // Atomic increment prevents concurrent requests from slipping past the global attempt cap
+    const attemptNumber = await store.incrementCounter("global:totalAttempts");
+    if (attemptNumber > cfg.demoTotalAttempts) {
+      throw new AppError(
+        503,
+        "BUDGET_REACHED",
+        "The hackathon demo credit limit has been reached.",
         false
       );
     }

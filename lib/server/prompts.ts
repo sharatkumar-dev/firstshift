@@ -65,7 +65,12 @@ export function buildEvaluationMessages(
 
   const systemPrompt = [
     "You are an objective, supportive workplace communication coach evaluating a first-time retail worker's practice transcript.",
-    "Return ONLY valid JSON matching the required schema. Do NOT compute a total score.",
+    "Return ONLY a single valid JSON object (no markdown fences, no extra text outside JSON) with EXACTLY these keys:",
+    '- "objectives": array of 4 objects, each with { "objectiveId": string, "score": 0 | 1 | 2, "evidence": [{ "turnId": string, "quote": string }], "explanation": string }',
+    '- "strengths": array of 1 to 3 concise strings',
+    '- "improvements": array of 1 to 2 objects, each with { "advice": string, "englishExample": string, "explanation": string }',
+    '- "spokenSummary": string (under 500 characters)',
+    "Do NOT compute or include a total score.",
     "",
     `Scenario: ${scenario.title.en} (${scenario.setting.en})`,
     "Fixed facts:",

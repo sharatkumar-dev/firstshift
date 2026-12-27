@@ -5,12 +5,15 @@ import {
   assertSameOrigin,
   attachGuestCookie,
   createGuestId,
-  getRateLimitClientKey,
+  getRateLimitIdentifiers,
   readGuestId,
 } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/env";
 import { AppError, jsonError, noStoreJson } from "@/lib/server/errors";
-import { assertDemoOpenForNewSession } from "@/lib/server/quota";
+import {
+  assertBurstLimit,
+  assertDemoOpenForNewSession,
+} from "@/lib/server/quota";
 import { getSessionStore } from "@/lib/server/session-store";
 import { LIMITS } from "@/lib/shared/constants";
 import { CreateSessionRequestSchema } from "@/lib/shared/schemas";
@@ -22,6 +25,11 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     assertSameOrigin(req);
+
+    const existingGuestId = readGuestId(req);
+    const guestId = existingGuestId || createGuestId();
+    const { ipHash, guestHash } = getRateLimitIdentifiers(req, guestId);
+    await assertBurstLimit(ipHash);
 
     const body = await req.json().catch(() => null);
     const parsed = CreateSessionRequestSchema.safeParse(body);
@@ -41,8 +49,6 @@ export async function POST(req: NextRequest) {
     }
 
     const store = getSessionStore();
-    const existingGuestId = readGuestId(req);
-    const guestId = existingGuestId || createGuestId();
     const idemKey = `create:${guestId}:${creationId}`;
 
     const existingSessionId = await store.getIdempotent<string>(idemKey);
@@ -66,8 +72,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const clientKey = getRateLimitClientKey(req, guestId);
-    await assertDemoOpenForNewSession(clientKey);
+    await assertDemoOpenForNewSession(guestHash, ipHash);
 
     const cfg = getServerConfig();
     const now = new Date();

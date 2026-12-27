@@ -1,8 +1,12 @@
 import type { NextRequest } from "next/server";
 import { SCENARIOS } from "@/lib/scenarios";
-import { assertSameOrigin } from "@/lib/server/auth";
+import { assertSameOrigin, getRateLimitIdentifiers } from "@/lib/server/auth";
 import { AppError, jsonError, noStoreJson } from "@/lib/server/errors";
-import { recordUsage, reserveSessionCall } from "@/lib/server/quota";
+import {
+  assertBurstLimit,
+  recordUsage,
+  reserveSessionCall,
+} from "@/lib/server/quota";
 import { getSarvamAdapter } from "@/lib/server/sarvam";
 import {
   requireOwnedSession,
@@ -33,7 +37,11 @@ export async function POST(
 ) {
   try {
     assertSameOrigin(req);
+    const { ipHash } = getRateLimitIdentifiers(req, null);
+    await assertBurstLimit(ipHash);
     const { id } = await context.params;
+    // Verify session ownership BEFORE checking idempotency cache
+    await requireOwnedSession(req, id);
     const body = await req.json().catch(() => null);
     const parsed = SubmitTurnRequestSchema.safeParse(body);
     if (!parsed.success) {
@@ -106,6 +114,7 @@ export async function POST(
 
       await reserveSessionCall(session, "roleplay");
       await store.saveSession(session);
+      await recordUsage({ roleplayCalls: 1 });
 
       const adapter = getSarvamAdapter();
       const roleplay = await adapter.generateRoleplayReply({
@@ -116,7 +125,6 @@ export async function POST(
       });
 
       await recordUsage({
-        roleplayCalls: 1,
         llmInputTokens: roleplay.inputTokens,
         llmOutputTokens: roleplay.outputTokens,
       });

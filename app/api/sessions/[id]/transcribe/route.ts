@@ -1,7 +1,11 @@
 import type { NextRequest } from "next/server";
-import { assertSameOrigin } from "@/lib/server/auth";
+import { assertSameOrigin, getRateLimitIdentifiers } from "@/lib/server/auth";
 import { AppError, jsonError, noStoreJson } from "@/lib/server/errors";
-import { recordUsage, reserveSessionCall } from "@/lib/server/quota";
+import {
+  assertBurstLimit,
+  recordUsage,
+  reserveSessionCall,
+} from "@/lib/server/quota";
 import { getSarvamAdapter } from "@/lib/server/sarvam";
 import {
   isValidAudioSignature,
@@ -34,6 +38,8 @@ export async function POST(
 ) {
   try {
     assertSameOrigin(req);
+    const { ipHash } = getRateLimitIdentifiers(req, null);
+    await assertBurstLimit(ipHash);
     const { id } = await context.params;
     const initial = await requireOwnedSession(req, id);
 
@@ -105,6 +111,7 @@ export async function POST(
 
       await reserveSessionCall(session, "stt");
       await store.saveSession(session);
+      await recordUsage({ sttCalls: 1 });
 
       const adapter = getSarvamAdapter();
       const stt = await adapter.transcribeAudio({
@@ -115,7 +122,6 @@ export async function POST(
       });
 
       await recordUsage({
-        sttCalls: 1,
         sttSeconds: stt.estimatedSeconds,
       });
 

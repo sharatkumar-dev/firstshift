@@ -22,7 +22,11 @@ export type ServerConfig = {
   demoTotalAttempts: number;
   demoBudgetLimitInr: number;
   demoStartsPerHour: number;
+  demoStartsPerHourIp: number;
+  demoBurstPerMinuteIp: number;
 };
+
+export const DEV_HASH_SECRET_FALLBACK = "dev-local-hash-secret-firstshift";
 
 let cached: ServerConfig | null = null;
 
@@ -55,7 +59,7 @@ export function getServerConfig(): ServerConfig {
     upstashUrl: process.env.UPSTASH_REDIS_REST_URL || "",
     upstashToken: process.env.UPSTASH_REDIS_REST_TOKEN || "",
     rateLimitHashSecret:
-      process.env.RATE_LIMIT_HASH_SECRET || "dev-local-hash-secret-firstshift",
+      process.env.RATE_LIMIT_HASH_SECRET || DEV_HASH_SECRET_FALLBACK,
     demoEnabled: (process.env.DEMO_ENABLED || "true").toLowerCase() !== "false",
     demoTotalAttempts: Math.max(
       1,
@@ -68,6 +72,14 @@ export function getServerConfig(): ServerConfig {
     demoStartsPerHour: Math.max(
       1,
       Number.parseInt(process.env.DEMO_STARTS_PER_HOUR || "6", 10) || 6
+    ),
+    demoStartsPerHourIp: Math.max(
+      1,
+      Number.parseInt(process.env.DEMO_STARTS_PER_HOUR_IP || "10", 10) || 10
+    ),
+    demoBurstPerMinuteIp: Math.max(
+      5,
+      Number.parseInt(process.env.DEMO_BURST_PER_MIN_IP || "45", 10) || 45
     ),
   };
 

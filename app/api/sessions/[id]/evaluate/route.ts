@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
 import { SCENARIOS } from "@/lib/scenarios";
-import { assertSameOrigin } from "@/lib/server/auth";
+import { assertSameOrigin, getRateLimitIdentifiers } from "@/lib/server/auth";
 import { AppError, jsonError, noStoreJson } from "@/lib/server/errors";
 import { runValidatedEvaluation } from "@/lib/server/evaluator";
+import { assertBurstLimit } from "@/lib/server/quota";
 import { getSarvamAdapter } from "@/lib/server/sarvam";
 import {
   requireOwnedSession,
@@ -22,6 +23,8 @@ export async function POST(
 ) {
   try {
     assertSameOrigin(req);
+    const { ipHash } = getRateLimitIdentifiers(req, null);
+    await assertBurstLimit(ipHash);
     const { id } = await context.params;
     const body = await req.json().catch(() => null);
     const parsed = EvaluateSessionRequestSchema.safeParse(body);

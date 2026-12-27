@@ -51,10 +51,10 @@ All Sarvam API calls run **strictly server-side** inside Next.js Node.js Route H
 |---|---|---|---|---|
 | Speech-to-Text | `saaras:v4` | `POST /speech-to-text` | Transcribe learner audio (`mode=codemix`, `language_code=unknown`) into editable text | `251 ms` |
 | Roleplay Dialogue | `sarvam-105b-conversations` | `POST /v2/chat/completions` | Concise, in-character English responses with reasoning disabled | `445 ms` |
-| Evaluation & Coaching | `sarvam-105b` | `POST /v2/chat/completions` | Strict `json_schema` evaluation (`reasoning_effort: "none"`) with Kannada/English coaching | `419 ms` |
+| Evaluation & Coaching | `sarvam-105b` | `POST /v2/chat/completions` | Structured `json_object` evaluation (`reasoning_effort: "none"`) with Kannada/English coaching & strict local Zod/quote validation | `1,312–1,976 ms` |
 | Text-to-Speech | `bulbul:v4-flash` | `POST /text-to-speech` | Natural `en-IN` character voice and `kn-IN` / `en-IN` coaching playback (`mp3`) | `487–569 ms` |
 
-\* *Measured from a single live 5-call smoke test (`npm run smoke:sarvam`) on 25 December 2026 (< ₹0.30 total estimated cost). Not an SLA guarantee.*
+\* *Measured from live smoke and end-to-end verification tests (`npm run smoke:sarvam` and `npm run verify:live`) on 25–27 December 2026 (< ₹1.00 total estimated cost). Live testing confirmed `json_object` with `reasoning_effort: "none"` produces reliable, grounded Kannada and English JSON evaluations (`finish_reason: "stop"`), whereas strict `json_schema` triggered whitespace truncation loops on Kannada output. Not an SLA guarantee.*
 
 ---
 
@@ -90,11 +90,11 @@ flowchart LR
 - **Deterministic scoring outside the LLM:** The model returns per-objective scores (`0 | 1 | 2`) with verbatim learner-only `turnId` quotes. The server rejects fabricated quotes, character-only citations, missing/duplicate objectives, or non-zero scores without evidence—and computes `totalPoints / 8 × 100` in TypeScript.
 - **Credit protection & budget ledger:**
   - `SARVAM_MODE=mock` is the default for development (0 credits spent; displays a clear *"Simulated mode"* banner).
-  - Persist evaluation attempt counters before provider calls, so errors cannot reset the evaluation allowance.
-  - Hard per-session caps: 6 learner turns, 8 STT calls, 7 roleplay calls, 2 evaluation calls, 10 TTS calls / 2,600 characters.
-  - Global rate limits and spend circuit breakers (`DEMO_ENABLED`, `DEMO_TOTAL_ATTEMPTS`, `DEMO_BUDGET_LIMIT_INR`, `DEMO_STARTS_PER_HOUR`).
+  - Pre-call quota reservation: evaluation, STT, roleplay, and TTS attempt counters are persisted **before** contacting Sarvam so failed/invalid responses cannot reset allowances.
+  - Cookie-reset resistant rate limiting: independent IP-level (`starts:ip:*`) and browser-level (`starts:guest:*`) hourly caps plus a per-IP burst limiter (`burst:ip:*`) across all mutating endpoints.
+  - Atomic global attempt cap (`global:totalAttempts`), spend circuit breaker (`DEMO_BUDGET_LIMIT_INR`), and `DEMO_ENABLED` kill switch.
   - Client-side in-memory audio blob caching ensures replaying audio never triggers a duplicate TTS call.
-- **Fail-closed production storage:** `STORE_MODE=upstash` is required when `NODE_ENV=production` and `SARVAM_MODE=live`.
+- **Security headers & production fail-closed checks:** `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy: microphone=(self)`. Ownership checks run before idempotency cache lookups. Live production mode refuses missing Redis credentials or weak/default `RATE_LIMIT_HASH_SECRET`.
 
 ---
 
@@ -154,7 +154,27 @@ Open [http://localhost:3000](http://localhost:3000).
 | `DEMO_ENABLED` | `true` | Kill switch to pause public sessions |
 | `DEMO_TOTAL_ATTEMPTS` | `120` | Global funded-attempt cap |
 | `DEMO_BUDGET_LIMIT_INR` | `600` | Estimated INR spend circuit breaker |
-| `DEMO_STARTS_PER_HOUR` | `6` | Hourly session-start cap per anonymous client |
+| `DEMO_STARTS_PER_HOUR` | `6` | Hourly session-start cap per anonymous browser |
+| `DEMO_STARTS_PER_HOUR_IP` | `10` | Independent IP-level hourly cap (blocks cookie resets) |
+| `DEMO_BURST_PER_MIN_IP` | `45` | Per-IP burst limit across mutating API endpoints |
+
+---
+
+## Deploying to Vercel + Upstash Redis
+
+1. **Provision Upstash Redis** (free tier works for the hackathon) and copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+2. **Import `sharatkumar-dev/firstshift` into Vercel** (Next.js preset, default build/output settings).
+3. **Configure server-only environment variables** in Vercel (*Production*):
+   - `SARVAM_API_KEY`
+   - `SARVAM_MODE=live`
+   - `STORE_MODE=upstash`
+   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
+   - `RATE_LIMIT_HASH_SECRET` (generate a random 32+ character string)
+   - `DEMO_ENABLED=true`, `DEMO_TOTAL_ATTEMPTS=120`, `DEMO_BUDGET_LIMIT_INR=600`
+4. **Verify after deploy:**
+   - Open `https://<your-domain>/api/health` and confirm `ok: true`, `mode: "live"`, `storeMode: "upstash"`.
+   - Test microphone recording & playback on physical **Android Chrome over HTTPS**.
+   - Verify Model API data-retention & training opt-out settings in the Sarvam dashboard before live learner trials.
 
 ---
 
@@ -165,14 +185,16 @@ npm run typecheck      # TypeScript strict check
 npm run test           # Vitest unit tests (scoring, evidence validator, quota caps)
 npm run build          # Production Next.js build
 npm run smoke:sarvam   # Live 5-call Sarvam API verification (< ₹0.30)
+npm run verify:live    # Live Scenario B Kannada/English eval + TTS + STT (< ₹0.70)
 ```
 
 **Current status:**
 - `tsc --noEmit`: 0 errors
-- `vitest run`: 13 / 13 unit tests passing
+- `vitest run`: 20 / 20 unit tests passing (`scoring`, `quota`, `security`)
 - `next build`: Clean production build (103 kB shared First Load JS)
-- Client bundle audit: 0 occurrences of `SARVAM_API_KEY` in `.next/static`
-- Browser QA (mock mode): End-to-end flow verified across all 7 screens at `1440×900` and `390×844` with 0 console errors and 0 failed requests
+- Live Sarvam verification (`27 Dec 2026`): Verified `sarvam-105b-conversations` roleplay, `sarvam-105b` Kannada (`5/8`, grounded, Kannada script) & English (`6/8`, grounded) evaluation, `bulbul:v4-flash` `kn-IN` & `en-IN` MP3 TTS, and `saaras:v4` STT round-trip
+- Client bundle & repo secret scan: 0 occurrences of `SARVAM_API_KEY`
+- Browser QA (mock mode): All 7 screens verified at `1440×900` and `390×844` with 0 console errors and 0 failed requests
 
 ---
 

@@ -1,7 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { assertSameOrigin } from "@/lib/server/auth";
+import { assertSameOrigin, getRateLimitIdentifiers } from "@/lib/server/auth";
 import { AppError, jsonError } from "@/lib/server/errors";
-import { recordUsage, reserveSessionCall } from "@/lib/server/quota";
+import {
+  assertBurstLimit,
+  recordUsage,
+  reserveSessionCall,
+} from "@/lib/server/quota";
 import { getSarvamAdapter } from "@/lib/server/sarvam";
 import {
   requireOwnedSession,
@@ -21,6 +25,8 @@ export async function POST(
 ) {
   try {
     assertSameOrigin(req);
+    const { ipHash } = getRateLimitIdentifiers(req, null);
+    await assertBurstLimit(ipHash);
     const { id } = await context.params;
     const body = await req.json().catch(() => null);
     const parsed = SpeechRequestSchema.safeParse(body);
@@ -69,6 +75,7 @@ export async function POST(
 
       await reserveSessionCall(session, "tts", textToSpeak.length);
       await store.saveSession(session);
+      await recordUsage({ ttsCalls: 1 });
 
       const adapter = getSarvamAdapter();
       const tts = await adapter.synthesizeSpeech({
@@ -77,7 +84,6 @@ export async function POST(
       });
 
       await recordUsage({
-        ttsCalls: 1,
         ttsChars: tts.charCount,
       });
 

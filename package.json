@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "smoke:sarvam": "node scripts/smoke-sarvam.mjs"
+    "smoke:sarvam": "node scripts/smoke-sarvam.mjs",
+    "verify:live": "node scripts/verify-live-e2e.mjs"
   },
   "dependencies": {
     "@upstash/redis": "^1.34.3",

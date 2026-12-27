@@ -818,6 +818,12 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                   maxLength={LIMITS.MAX_LEARNER_TEXT_CHARS}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && draft.trim()) {
+                      e.preventDefault();
+                      void submitDraft();
+                    }
+                  }}
                   className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -866,6 +872,12 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                       onChange={(e) => {
                         setDraft(e.target.value);
                         setDraftSource("text");
+                      }}
+                      onKeyDown={(e) => {
+                        if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && draft.trim()) {
+                          e.preventDefault();
+                          void submitDraft();
+                        }
                       }}
                       className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                     />
