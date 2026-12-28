@@ -1,3 +1,4 @@
+import { assertProductionSecretsConfigured } from "@/lib/server/auth";
 import { getServerConfig } from "@/lib/server/env";
 import { noStoreJson } from "@/lib/server/errors";
 import { getSessionStore } from "@/lib/server/session-store";
@@ -9,6 +10,29 @@ export async function GET() {
   const cfg = getServerConfig();
   let budgetRatioRemaining = 1;
 
+  function unavailable(reason: "CONFIG_UNAVAILABLE" | "STORE_UNAVAILABLE") {
+    return noStoreJson(
+      {
+        ok: false,
+        mode: cfg.sarvamMode,
+        demoEnabled: false,
+        storeMode: cfg.storeMode,
+        reason,
+      },
+      503
+    );
+  }
+
+  // Check prerequisites without sending a paid request or exposing credentials.
+  if (cfg.sarvamMode === "live") {
+    if (!cfg.sarvamApiKey.trim()) return unavailable("CONFIG_UNAVAILABLE");
+    try {
+      assertProductionSecretsConfigured();
+    } catch {
+      return unavailable("CONFIG_UNAVAILABLE");
+    }
+  }
+
   try {
     if (cfg.sarvamMode === "live") {
       const store = getSessionStore();
@@ -19,15 +43,7 @@ export async function GET() {
       );
     }
   } catch {
-    return noStoreJson(
-      {
-        ok: false,
-        mode: cfg.sarvamMode,
-        demoEnabled: false,
-        storeMode: cfg.storeMode,
-      },
-      503
-    );
+    return unavailable("STORE_UNAVAILABLE");
   }
 
   return noStoreJson({

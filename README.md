@@ -173,6 +173,8 @@ Open [http://localhost:3000](http://localhost:3000).
    - `DEMO_ENABLED=true`, `DEMO_TOTAL_ATTEMPTS=120`, `DEMO_BUDGET_LIMIT_INR=600`
 4. **Verify after deploy:**
    - Open `https://<your-domain>/api/health` and confirm `ok: true`, `mode: "live"`, `storeMode: "upstash"`.
+   - If health returns HTTP 503 with `CONFIG_UNAVAILABLE`, check the server-side Sarvam key and production rate-limit secret. For `STORE_UNAVAILABLE`, check the Upstash REST URL, token and connectivity. Redeploy after updating environment variables.
+   - A healthy live check confirms the key is present and the usage ledger is readable. It does not authenticate with Sarvam or test Redis writes. Complete a short practice session to verify both.
    - Test microphone recording & playback on physical **Android Chrome over HTTPS**.
    - Verify Model API data-retention & training opt-out settings in the Sarvam dashboard before live learner trials.
 
@@ -190,7 +192,7 @@ npm run verify:live    # Live Scenario B Kannada/English eval + TTS + STT (< ₹
 
 **Current status:**
 - `tsc --noEmit`: 0 errors
-- `vitest run`: 20 / 20 unit tests passing (`scoring`, `quota`, `security`)
+- `vitest run`: 25 / 25 unit tests passing (`scoring`, `quota`, `security`, `health`)
 - `next build`: Clean production build (103 kB shared First Load JS)
 - Live Sarvam verification (`27 Dec 2026`): Verified `sarvam-105b-conversations` roleplay, `sarvam-105b` Kannada (`5/8`, grounded, Kannada script) & English (`6/8`, grounded) evaluation, `bulbul:v4-flash` `kn-IN` & `en-IN` MP3 TTS, and `saaras:v4` STT round-trip
 - Client bundle & repo secret scan: 0 occurrences of `SARVAM_API_KEY`
