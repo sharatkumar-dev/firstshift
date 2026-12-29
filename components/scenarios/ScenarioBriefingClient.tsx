@@ -28,14 +28,14 @@ export function ScenarioBriefingClient({ scenario }: { scenario: Scenario }) {
         : "bg-secondary-container text-on-secondary-container";
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div className="min-h-dvh flex flex-col bg-surface">
       <SiteHeader />
 
-      <main className="flex-1 max-w-[1040px] w-full mx-auto px-5 md:px-8 py-6 md:py-10">
+      <main id="main-content" className="flex-1 max-w-[1040px] w-full mx-auto px-5 md:px-8 py-6 md:py-10">
         <div className="mb-5">
           <Link
             href="/scenarios"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span className={isKn ? "font-kn" : ""}>

@@ -24,10 +24,10 @@ export default function ScenariosPage() {
   const latestAttempt = hydrated ? history.attempts[0] ?? null : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div className="min-h-dvh flex flex-col bg-surface">
       <SiteHeader />
 
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 md:px-8 py-8 md:py-10">
+      <main id="main-content" className="flex-1 max-w-[1280px] w-full mx-auto px-5 md:px-8 py-8 md:py-10">
         {/* Heading */}
         <div className="flex flex-col gap-2 mb-6">
           <h1
@@ -69,7 +69,7 @@ export default function ScenariosPage() {
             </div>
             <Link
               href="/progress"
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               {pickText(UI_COPY.library.viewHistory, lang)}
             </Link>
@@ -94,7 +94,7 @@ export default function ScenariosPage() {
             </div>
             <Link
               href="/scenarios/help-customer"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary transition-colors shrink-0"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <span className={isKn ? "font-kn" : ""}>
                 {pickText(UI_COPY.library.startBeginner, lang)}

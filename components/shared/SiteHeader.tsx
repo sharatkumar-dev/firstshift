@@ -16,13 +16,13 @@ export function FirstShiftLogo() {
       aria-hidden="true"
       className="shrink-0"
     >
-      <rect width="28" height="28" rx="8" fill="#14213D" />
+      <rect width="28" height="28" rx="8" fill="var(--secondary)" />
       <path
         d="M8 10.5C8 9.11929 9.11929 8 10.5 8H17.5C18.8807 8 20 9.11929 20 10.5V15.5C20 16.8807 18.8807 18 17.5 18H12.5L8.5 21V18C8.22386 18 8 17.7761 8 17.5V10.5Z"
-        fill="#2B52E0"
+        fill="var(--primary)"
       />
-      <rect x="11" y="11.5" width="6" height="1.8" rx="0.9" fill="#FFFFFF" />
-      <rect x="11" y="14.5" width="3.8" height="1.8" rx="0.9" fill="#FF7058" />
+      <rect x="11" y="11.5" width="6" height="1.8" rx="0.9" fill="var(--on-primary)" />
+      <rect x="11" y="14.5" width="3.8" height="1.8" rx="0.9" fill="var(--accent)" />
     </svg>
   );
 }
@@ -41,8 +41,8 @@ export function LanguagePill({ compact = false }: { compact?: boolean }) {
         type="button"
         onClick={() => setCoachingLanguage("en-IN")}
         aria-pressed={!isKn}
-        className={`rounded-full font-semibold transition-colors min-h-[34px] ${
-          compact ? "px-2.5 text-xs" : "px-3.5 text-xs"
+        className={`rounded-full font-semibold transition-colors min-h-[40px] md:min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+          compact ? "px-3 text-xs" : "px-3.5 text-xs"
         } ${
           !isKn
             ? "bg-primary text-on-primary"
@@ -56,8 +56,8 @@ export function LanguagePill({ compact = false }: { compact?: boolean }) {
         onClick={() => setCoachingLanguage("kn-IN")}
         aria-pressed={isKn}
         lang="kn"
-        className={`rounded-full font-kn font-semibold transition-colors min-h-[34px] ${
-          compact ? "px-2.5 text-xs" : "px-3.5 text-xs"
+        className={`rounded-full font-kn font-semibold transition-colors min-h-[40px] md:min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+          compact ? "px-3 text-xs" : "px-3.5 text-xs"
         } ${
           isKn
             ? "bg-primary text-on-primary"
@@ -120,7 +120,7 @@ export function SiteHeader({
           <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
             <Link
               href="/scenarios"
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 pathname.startsWith("/scenarios") || pathname.startsWith("/practice")
                   ? "bg-primary-container text-primary"
                   : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"
@@ -130,7 +130,7 @@ export function SiteHeader({
             </Link>
             <Link
               href="/progress"
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 pathname === "/progress"
                   ? "bg-primary-container text-primary"
                   : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"

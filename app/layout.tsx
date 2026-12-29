@@ -37,7 +37,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${jakarta.variable} ${kannada.variable}`}>
-      <body className="font-sans antialiased min-h-screen bg-surface text-on-surface flex flex-col">
+      <body className="font-sans antialiased min-h-dvh bg-surface text-on-surface flex flex-col">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         <PreferencesProvider>
           <MockModeBanner />
           {children}

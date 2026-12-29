@@ -24,10 +24,10 @@ export default function LandingPage() {
   const stepIcons = [BookOpen, Mic, CheckCircle2, Repeat2];
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div className="min-h-dvh flex flex-col bg-surface">
       <SiteHeader variant="landing" />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         {/* Hero Section */}
         <section className="max-w-[1280px] mx-auto px-5 md:px-8 pt-8 pb-12 md:pt-14 md:pb-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">

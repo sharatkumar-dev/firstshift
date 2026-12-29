@@ -47,10 +47,12 @@ export default function CoachingReportPage() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen flex flex-col bg-surface">
+      <div className="min-h-dvh flex flex-col bg-surface">
         <SiteHeader />
-        <main className="flex-1 flex items-center justify-center text-sm text-on-surface-variant">
-          Loading coaching report...
+        <main id="main-content" className="flex-1 max-w-[980px] w-full mx-auto px-5 md:px-8 py-8 md:py-10 flex flex-col gap-6" aria-busy="true" aria-label="Loading coaching report">
+          <div className="card-studio p-6 h-36 animate-pulse bg-surface-container-low" />
+          <div className="card-studio p-5 h-28 animate-pulse bg-surface-container-low" />
+          <div className="card-studio p-5 h-28 animate-pulse bg-surface-container-low" />
         </main>
       </div>
     );
@@ -59,9 +61,9 @@ export default function CoachingReportPage() {
   const attempt = history.attempts.find((a) => a.attemptId === attemptId);
   if (!attempt) {
     return (
-      <div className="min-h-screen flex flex-col bg-surface">
+      <div className="min-h-dvh flex flex-col bg-surface">
         <SiteHeader />
-        <main className="flex-1 max-w-xl mx-auto px-5 py-16 text-center flex flex-col items-center gap-4">
+        <main id="main-content" className="flex-1 max-w-xl mx-auto px-5 py-16 text-center flex flex-col items-center gap-4">
           <h1 className="text-2xl font-bold text-on-surface">
             Coaching report not found
           </h1>
@@ -149,10 +151,10 @@ export default function CoachingReportPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div className="min-h-dvh flex flex-col bg-surface">
       <SiteHeader />
 
-      <main className="flex-1 max-w-[980px] w-full mx-auto px-5 md:px-8 py-8 md:py-10 flex flex-col gap-6">
+      <main id="main-content" className="flex-1 max-w-[980px] w-full mx-auto px-5 md:px-8 py-8 md:py-10 flex flex-col gap-6">
         {/* Top Score Summary */}
         <section className="card-studio p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex flex-col gap-1.5">
@@ -196,7 +198,7 @@ export default function CoachingReportPage() {
                   playerRef.current?.stop();
                   setIsPlaying(false);
                 }}
-                className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl bg-secondary text-on-secondary text-xs font-semibold"
+                className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-secondary text-on-secondary text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                 Stop Coaching Audio
@@ -206,7 +208,7 @@ export default function CoachingReportPage() {
                 type="button"
                 disabled={isAudioLoading}
                 onClick={() => void playCoachingSummary()}
-                className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:bg-secondary disabled:opacity-60"
+                className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:bg-secondary disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 {isAudioLoading ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -405,7 +407,7 @@ export default function CoachingReportPage() {
           {comparison && (
             <Link
               href={`/compare/${encodeURIComponent(attempt.attemptId)}`}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-secondary text-on-secondary text-sm font-semibold hover:bg-primary transition-colors tabular-nums"
+              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-secondary text-on-secondary text-sm font-semibold hover:bg-primary transition-colors tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
               Compare with Previous Attempt ({comparison.deltaLabel})
@@ -413,14 +415,14 @@ export default function CoachingReportPage() {
           )}
           <Link
             href={`/practice/${scenario.id}`}
-            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary transition-colors"
+            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             Practise Again
           </Link>
           <Link
             href="/scenarios"
-            className="inline-flex items-center justify-center min-h-[46px] px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
+            className="inline-flex items-center justify-center min-h-[46px] px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Back to Library
           </Link>

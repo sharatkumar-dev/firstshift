@@ -41,10 +41,10 @@ export default function ProgressSettingsPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div className="min-h-dvh flex flex-col bg-surface">
       <SiteHeader />
 
-      <main className="flex-1 max-w-[1040px] w-full mx-auto px-5 md:px-8 py-8 md:py-10 flex flex-col gap-8">
+      <main id="main-content" className="flex-1 max-w-[1040px] w-full mx-auto px-5 md:px-8 py-8 md:py-10 flex flex-col gap-8">
         <div>
           <span
             className={`text-xs font-semibold text-primary uppercase tracking-wide ${
@@ -244,7 +244,7 @@ export default function ProgressSettingsPage() {
                 type="button"
                 onClick={() => setCoachingLanguage("kn-IN")}
                 aria-pressed={isKn}
-                className={`min-h-[48px] px-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${
+                className={`min-h-[48px] px-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
                   isKn
                     ? "bg-primary-container border-primary text-on-surface"
                     : "bg-surface-container-lowest border-outline-variant text-on-surface-variant"
@@ -259,7 +259,7 @@ export default function ProgressSettingsPage() {
                 type="button"
                 onClick={() => setCoachingLanguage("en-IN")}
                 aria-pressed={!isKn}
-                className={`min-h-[48px] px-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${
+                className={`min-h-[48px] px-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
                   !isKn
                     ? "bg-primary-container border-primary text-on-surface"
                     : "bg-surface-container-lowest border-outline-variant text-on-surface-variant"
@@ -292,7 +292,7 @@ export default function ProgressSettingsPage() {
                     type="button"
                     disabled={clearing}
                     onClick={() => void handleClear()}
-                    className={`min-h-[36px] px-3.5 rounded-lg bg-error text-on-error text-xs font-semibold disabled:opacity-60 ${isKn ? "font-kn" : ""}`}
+                    className={`min-h-[44px] sm:min-h-[38px] px-4 rounded-lg bg-error text-on-error text-xs font-semibold disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2 ${isKn ? "font-kn" : ""}`}
                   >
                     {clearing
                       ? isKn
@@ -305,7 +305,7 @@ export default function ProgressSettingsPage() {
                   <button
                     type="button"
                     onClick={() => setConfirmClear(false)}
-                    className={`min-h-[36px] px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface ${isKn ? "font-kn" : ""}`}
+                    className={`min-h-[44px] sm:min-h-[38px] px-4 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isKn ? "font-kn" : ""}`}
                   >
                     {isKn ? "ರದ್ದುಮಾಡಿ" : "Cancel"}
                   </button>
@@ -315,7 +315,7 @@ export default function ProgressSettingsPage() {
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className={`self-start inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl border border-error/40 text-error text-xs font-semibold hover:bg-error-container transition-colors ${isKn ? "font-kn" : ""}`}
+                className={`self-start inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-error/40 text-error text-xs font-semibold hover:bg-error-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2 ${isKn ? "font-kn" : ""}`}
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 {isKn ? "ಸ್ಥಳೀಯ ಇತಿಹಾಸ ಅಳಿಸಿ" : "Clear Local History"}

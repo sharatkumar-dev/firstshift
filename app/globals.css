@@ -101,11 +101,41 @@
   --font-kannada: var(--font-kannada-google), "Noto Sans Kannada", system-ui, sans-serif;
 }
 
+html {
+  scroll-padding-top: 4.5rem;
+}
+
 html,
 body {
   background-color: var(--surface);
   color: var(--on-surface);
   overflow-x: hidden;
+}
+
+button:not(:disabled),
+a[href] {
+  cursor: pointer;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background-color: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transform: translateY(-200%);
+  transition: transform 150ms ease-out;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
 }
 
 .font-kn {

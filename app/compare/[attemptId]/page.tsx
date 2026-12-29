@@ -26,10 +26,15 @@ export default function RetryComparisonPage() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen flex flex-col bg-surface">
+      <div className="min-h-dvh flex flex-col bg-surface">
         <SiteHeader />
-        <main className="flex-1 flex items-center justify-center text-sm text-on-surface-variant">
-          Loading comparison...
+        <main id="main-content" className="flex-1 max-w-[960px] w-full mx-auto px-5 md:px-8 py-8 md:py-10 flex flex-col gap-6" aria-busy="true" aria-label="Loading retry comparison">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="card-studio h-28 animate-pulse bg-surface-container-low" />
+            <div className="card-studio h-28 animate-pulse bg-surface-container-low" />
+            <div className="card-studio h-28 animate-pulse bg-surface-container-low" />
+          </div>
+          <div className="card-studio h-56 animate-pulse bg-surface-container-low" />
         </main>
       </div>
     );
@@ -44,9 +49,9 @@ export default function RetryComparisonPage() {
 
   if (!current || !comparison) {
     return (
-      <div className="min-h-screen flex flex-col bg-surface">
+      <div className="min-h-dvh flex flex-col bg-surface">
         <SiteHeader />
-        <main className="flex-1 max-w-xl mx-auto px-5 py-16 text-center flex flex-col items-center gap-4">
+        <main id="main-content" className="flex-1 max-w-xl mx-auto px-5 py-16 text-center flex flex-col items-center gap-4">
           <h1 className="text-2xl font-bold text-on-surface">
             No previous attempt to compare yet
           </h1>
@@ -65,6 +70,7 @@ export default function RetryComparisonPage() {
   }
 
   const scenario = SCENARIOS[current.scenarioId];
+  const reportIsKn = current.coachingLanguage === "kn-IN";
   const OutcomeIcon =
     comparison.outcome === "improved"
       ? TrendingUp
@@ -87,14 +93,14 @@ export default function RetryComparisonPage() {
         : "Consistent result across both attempts. Pick one objective below to push higher.";
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div className="min-h-dvh flex flex-col bg-surface">
       <SiteHeader />
 
-      <main className="flex-1 max-w-[960px] w-full mx-auto px-5 md:px-8 py-8 md:py-10 flex flex-col gap-6">
+      <main id="main-content" className="flex-1 max-w-[960px] w-full mx-auto px-5 md:px-8 py-8 md:py-10 flex flex-col gap-6">
         <div className="flex items-center justify-between gap-2">
           <Link
             href={`/reports/${encodeURIComponent(current.attemptId)}`}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant hover:text-on-surface"
+            className="inline-flex items-center gap-1.5 min-h-[40px] rounded-md text-sm font-semibold text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             Back to Coaching Report
@@ -190,7 +196,12 @@ export default function RetryComparisonPage() {
                       {item.currentScore} · {label}
                     </span>
                   </div>
-                  <p className="text-xs text-on-surface-variant leading-relaxed">
+                  <p
+                    lang={reportIsKn ? "kn" : "en"}
+                    className={`text-xs text-on-surface-variant leading-relaxed ${
+                      reportIsKn ? "font-kn" : ""
+                    }`}
+                  >
                     {item.explanation}
                   </p>
                 </div>
@@ -202,14 +213,14 @@ export default function RetryComparisonPage() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href={`/practice/${scenario.id}`}
-            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary transition-colors"
+            className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             Practise This Scenario Again
           </Link>
           <Link
             href="/scenarios"
-            className="inline-flex items-center justify-center min-h-[46px] px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
+            className="inline-flex items-center justify-center min-h-[46px] px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-sm font-semibold text-on-surface hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Choose Another Scenario
           </Link>

@@ -86,7 +86,56 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
   const recTimerRef = useRef<number | null>(null);
   const startedRef = useRef(false);
   const sessionIdRef = useRef<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
   sessionIdRef.current = sessionId;
+
+  const isAnyDialogOpen = showVoiceNotice || confirmAbandon;
+
+  // Accessible dialog management: Escape to close, Tab focus trap, restore trigger focus
+  useEffect(() => {
+    if (!isAnyDialogOpen) return;
+    lastFocusedRef.current = document.activeElement as HTMLElement | null;
+
+    const container = dialogRef.current;
+    const focusables = () =>
+      Array.from(
+        container?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      );
+
+    const firstList = focusables();
+    firstList[0]?.focus();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setShowVoiceNotice(false);
+        setConfirmAbandon(false);
+        return;
+      }
+      if (e.key === "Tab") {
+        const items = focusables();
+        if (items.length === 0) return;
+        const first = items[0]!;
+        const last = items[items.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      lastFocusedRef.current?.focus();
+    };
+  }, [isAnyDialogOpen]);
 
   useEffect(() => {
     setVoiceSupported(isVoiceRecordingSupported());
@@ -452,14 +501,14 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
   const formattedTime = `00:${String(recordingSeconds).padStart(2, "0")}`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div className="min-h-dvh flex flex-col bg-surface">
       {/* Compact Top Bar */}
       <header className="sticky top-0 z-30 border-b border-outline-variant bg-surface-container-lowest">
         <div className="max-w-[1280px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href={`/scenarios/${scenario.id}`}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-on-surface-variant hover:text-on-surface shrink-0"
+              className="inline-flex items-center gap-1 min-h-[44px] px-1.5 -ml-1.5 rounded-lg text-sm font-semibold text-on-surface-variant hover:text-on-surface shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Back to Briefing"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -478,7 +527,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
 
           <div className="flex items-center gap-2 shrink-0">
             <span
-              role="status"
+              aria-label={`Reply ${Math.min(learnerTurns + 1, LIMITS.MAX_LEARNER_TURNS)} of ${LIMITS.MAX_LEARNER_TURNS}`}
               className="px-2.5 py-1 rounded-lg bg-primary-container text-primary text-xs font-semibold tabular-nums"
             >
               Reply {Math.min(learnerTurns + 1, LIMITS.MAX_LEARNER_TURNS)} of{" "}
@@ -489,7 +538,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
               type="button"
               onClick={() => setConfirmAbandon(true)}
               aria-label="Leave practice without saving score"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-outline-variant text-on-surface-variant hover:text-error hover:border-error transition-colors"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-lg border border-outline-variant text-on-surface-variant hover:text-error hover:border-error transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -498,7 +547,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
               type="button"
               disabled={!canFinish}
               onClick={() => void finishAndEvaluate()}
-              className="inline-flex items-center justify-center min-h-[38px] px-3.5 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:bg-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center justify-center min-h-[44px] md:min-h-[40px] px-3.5 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:bg-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               Finish Practice
             </button>
@@ -507,7 +556,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 md:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <main id="main-content" className="flex-1 max-w-[1280px] w-full mx-auto px-4 md:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Main Stage */}
         <div className="lg:col-span-7 flex flex-col gap-5">
           {/* Character Card */}
@@ -536,6 +585,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
               <span
                 role="status"
                 aria-live="polite"
+                aria-atomic="true"
                 className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-surface-container-low border border-outline-variant text-on-surface-variant"
               >
                 {phase === "initializing"
@@ -570,7 +620,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                       <button
                         type="button"
                         onClick={stopAudio}
-                        className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+                        className="inline-flex items-center gap-1.5 min-h-[44px] md:min-h-[36px] px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         <Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                         Stop audio
@@ -580,7 +630,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                         type="button"
                         disabled={isAudioLoading || phase === "recording"}
                         onClick={() => void playTurnAudio(latestCharacterTurn.id)}
-                        className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 min-h-[44px] md:min-h-[36px] px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container-low disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         {isAudioLoading ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -639,6 +689,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
             {/* Inline Error Banner (only when session exists) */}
             {errorMessage && !sessionInitError && (
               <div
+                id="practice-error"
                 role="alert"
                 className="rounded-xl bg-error-container border border-error/40 p-3.5 flex items-start gap-2.5 text-on-error-container text-sm"
               >
@@ -650,7 +701,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                       <button
                         type="button"
                         onClick={() => void submitDraft()}
-                        className="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface"
+                        className="min-h-[44px] md:min-h-[36px] px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         Retry Send
                       </button>
@@ -662,7 +713,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                         setTextMode(true);
                         if (phase === "recoverable_error") setPhase("ready");
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface"
+                      className="min-h-[44px] md:min-h-[36px] px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       Type Reply Instead
                     </button>
@@ -817,6 +868,8 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                   rows={3}
                   maxLength={LIMITS.MAX_LEARNER_TEXT_CHARS}
                   value={draft}
+                  aria-invalid={Boolean(errorMessage) || undefined}
+                  aria-describedby={errorMessage ? "practice-error" : "review-hint"}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && draft.trim()) {
@@ -824,8 +877,11 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                       void submitDraft();
                     }
                   }}
-                  className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-base md:text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                 />
+                <p id="review-hint" className="hidden sm:block text-[11px] text-on-surface-variant -mt-1">
+                  Press Ctrl+Enter to send.
+                </p>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
@@ -834,7 +890,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                       setPendingIdempotencyId(null);
                       setPhase("ready");
                     }}
-                    className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     Discard &amp; Re-record
@@ -843,7 +899,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                     type="button"
                     disabled={!draft.trim()}
                     onClick={() => void submitDraft()}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary disabled:opacity-50"
+                    className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     <Send className="w-4 h-4" aria-hidden="true" />
                     Send Reply
@@ -868,6 +924,8 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                       rows={3}
                       maxLength={LIMITS.MAX_LEARNER_TEXT_CHARS}
                       value={draft}
+                      aria-invalid={Boolean(errorMessage) || undefined}
+                      aria-describedby={errorMessage ? "practice-error" : "text-reply-hint"}
                       placeholder="Write what you would say next..."
                       onChange={(e) => {
                         setDraft(e.target.value);
@@ -879,14 +937,17 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                           void submitDraft();
                         }
                       }}
-                      className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-base md:text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                     />
+                    <p id="text-reply-hint" className="hidden sm:block text-[11px] text-on-surface-variant -mt-1">
+                      Press Ctrl+Enter to send.
+                    </p>
                     <div className="flex items-center justify-between gap-2">
                       {voiceSupported ? (
                         <button
                           type="button"
                           onClick={() => setTextMode(false)}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline min-h-[40px]"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline min-h-[44px] px-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                           <Mic className="w-3.5 h-3.5" aria-hidden="true" />
                           Switch to voice
@@ -900,7 +961,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                         type="button"
                         disabled={!draft.trim()}
                         onClick={() => void submitDraft()}
-                        className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary disabled:opacity-50"
+                        className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-secondary disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                       >
                         <Send className="w-4 h-4" aria-hidden="true" />
                         Send Reply
@@ -923,7 +984,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                     <button
                       type="button"
                       onClick={() => setTextMode(true)}
-                      className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <Keyboard className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
                       Type reply instead
@@ -1014,7 +1075,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
           aria-labelledby="voice-notice-title"
           className="fixed inset-0 z-50 bg-secondary/40 flex items-center justify-center p-4"
         >
-          <div className="card-studio max-w-md w-full p-6 flex flex-col gap-4">
+          <div ref={dialogRef} className="card-studio max-w-md w-full p-6 flex flex-col gap-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary-container text-primary flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" aria-hidden="true" />
@@ -1038,7 +1099,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                   setShowVoiceNotice(false);
                   setTextMode(true);
                 }}
-                className="min-h-[42px] px-4 rounded-xl border border-outline-variant text-xs font-semibold text-on-surface"
+                className="min-h-[44px] px-4 rounded-xl border border-outline-variant text-xs font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Type Instead
               </button>
@@ -1049,7 +1110,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
                   setShowVoiceNotice(false);
                   setTimeout(() => void beginRecording(), 50);
                 }}
-                className="min-h-[42px] px-4 rounded-xl bg-primary text-on-primary text-xs font-semibold"
+                className="min-h-[44px] px-4 rounded-xl bg-primary text-on-primary text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 I Understand &amp; Record
               </button>
@@ -1066,7 +1127,7 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
           aria-labelledby="abandon-title"
           className="fixed inset-0 z-50 bg-secondary/40 flex items-center justify-center p-4"
         >
-          <div className="card-studio max-w-sm w-full p-6 flex flex-col gap-4">
+          <div ref={dialogRef} className="card-studio max-w-sm w-full p-6 flex flex-col gap-4">
             <h2 id="abandon-title" className="text-base font-bold text-on-surface">
               Leave this practice attempt?
             </h2>
@@ -1077,14 +1138,14 @@ export function PracticeRoomClient({ scenario }: { scenario: Scenario }) {
               <button
                 type="button"
                 onClick={() => setConfirmAbandon(false)}
-                className="min-h-[42px] px-4 rounded-xl border border-outline-variant text-xs font-semibold text-on-surface"
+                className="min-h-[44px] px-4 rounded-xl border border-outline-variant text-xs font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Stay in Practice
               </button>
               <button
                 type="button"
                 onClick={() => void abandonSession()}
-                className="min-h-[42px] px-4 rounded-xl bg-error text-on-error text-xs font-semibold"
+                className="min-h-[44px] px-4 rounded-xl bg-error text-on-error text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error focus-visible:ring-offset-2"
               >
                 Leave Without Score
               </button>
