@@ -6,7 +6,9 @@ A voice-first, multilingual AI workplace communication simulator helping India's
 
 Built for the **[Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon)** — *Learn a New Skill* track.
 
-![Next.js](https://img.shields.io/badge/Next.js-15%20App%20Router-14213D?style=flat-square&logo=next.js)
+**Live Demo:** [firstshift-sk.vercel.app](https://firstshift-sk.vercel.app)
+
+![Next.js](https://img.shields.io/badge/Next.js-16%20App%20Router-14213D?style=flat-square&logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-2B52E0?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-0F172A?style=flat-square&logo=tailwindcss)
 ![Sarvam AI](https://img.shields.io/badge/Powered%20by-Sarvam%20AI-FF7058?style=flat-square)
@@ -94,6 +96,8 @@ flowchart LR
   - Cookie-reset resistant rate limiting: independent IP-level (`starts:ip:*`) and browser-level (`starts:guest:*`) hourly caps plus a per-IP burst limiter (`burst:ip:*`) across all mutating endpoints.
   - Atomic global attempt cap (`global:totalAttempts`), spend circuit breaker (`DEMO_BUDGET_LIMIT_INR`), and `DEMO_ENABLED` kill switch.
   - Client-side in-memory audio blob caching ensures replaying audio never triggers a duplicate TTS call.
+- **Audio & STT compatibility:** Strips `;codecs=...` parameters from `MediaRecorder` blobs (e.g. `audio/webm;codecs=opus` → `audio/webm`) and verifies container magic bytes so uploads satisfy Sarvam's strict bare-MIME allowlist.
+- **Accessibility:** Skip-to-main-content link, modal `Escape` dismissal with focus trapping/restoration, `≥44px` mobile touch targets, `16px` mobile `<textarea>` font (prevents iOS auto-zoom), `scroll-padding-top` clearance for sticky headers, and `lang="kn"` + `Noto Sans Kannada` on all Kannada coaching explanations.
 - **Security headers & production fail-closed checks:** `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy: microphone=(self)`. Ownership checks run before idempotency cache lookups. Live production mode refuses missing Redis credentials or weak/default `RATE_LIMIT_HASH_SECRET`.
 
 ---
@@ -168,7 +172,7 @@ Open [http://localhost:3000](http://localhost:3000).
    - `SARVAM_API_KEY`
    - `SARVAM_MODE=live`
    - `STORE_MODE=upstash`
-   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
+   - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` *(paste **unquoted**—remove any surrounding `"` characters from Upstash's `.env` snippet)*
    - `RATE_LIMIT_HASH_SECRET` (generate a random 32+ character string)
    - `DEMO_ENABLED=true`, `DEMO_TOTAL_ATTEMPTS=120`, `DEMO_BUDGET_LIMIT_INR=600`
 4. **Verify after deploy:**
@@ -192,11 +196,13 @@ npm run verify:live    # Live Scenario B Kannada/English eval + TTS + STT (< ₹
 
 **Current status:**
 - `tsc --noEmit`: 0 errors
-- `vitest run`: 25 / 25 unit tests passing (`scoring`, `quota`, `security`, `health`)
-- `next build`: Clean production build (103 kB shared First Load JS)
-- Live Sarvam verification (`27 Dec 2026`): Verified `sarvam-105b-conversations` roleplay, `sarvam-105b` Kannada (`5/8`, grounded, Kannada script) & English (`6/8`, grounded) evaluation, `bulbul:v4-flash` `kn-IN` & `en-IN` MP3 TTS, and `saaras:v4` STT round-trip
+- `vitest run`: 28 / 28 unit tests passing (`scoring`, `quota`, `security`, `health`, `audio`)
+- `next build`: Clean Next.js 16.5.3 (Turbopack) production build
+- `npm audit --omit=dev`: **0 production vulnerabilities** (Next.js `16.5.3`, Zod `4.6.7`); 3 remaining advisories in full `npm audit` are strictly `devDependencies` (`vitest` / `@vitest/mocker` / `tinypool`)
+- Live deployment verification (`https://firstshift-sk.vercel.app`, 27 Dec 2026): Verified `GET /api/health` (`200`, `live`, `upstash`), `POST /api/sessions` (`201`), `POST /turns` (`200`), `POST /evaluate` (`200`, `88%` / `7/8 pts`, grounded Kannada coaching), `POST /speech` (`200`, `kn-IN` `audio/mpeg`), reload persistence, and `DELETE` cleanup (`200`)
+- Live Sarvam STT check (`29 Dec 2026`): Verified bare `audio/webm` returns `200 OK` while `audio/webm;codecs=opus` returns `400`
 - Client bundle & repo secret scan: 0 occurrences of `SARVAM_API_KEY`
-- Browser QA (mock mode): All 7 screens verified at `1440×900` and `390×844` with 0 console errors and 0 failed requests
+- Browser QA & accessibility pass (mock mode): All 7 screens verified at `1440×900` and `390×844` — skip link, modal focus trap + `Escape` restore, `≥44px` mobile targets, `16px` textarea font, `Noto Sans Kannada` on `/compare`, 0 app console errors, 0 hydration warnings, 0 failed requests
 
 ---
 
