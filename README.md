@@ -6,7 +6,7 @@ A voice-first, multilingual AI workplace communication simulator helping India's
 
 Built for the **[Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon)** — *Learn a New Skill* track.
 
-**Live Demo:** [firstshift-sk.vercel.app](https://firstshift-sk.vercel.app)
+**Live Demo:** [firstshift-sk.vercel.app](https://firstshift-sk.vercel.app) · **Demo Video:** [Watch on YouTube (~2 min)](https://youtu.be/9F3gM4KcTNY)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16%20App%20Router-14213D?style=flat-square&logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-2B52E0?style=flat-square&logo=typescript&logoColor=white)
