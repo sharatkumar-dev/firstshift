@@ -66,7 +66,11 @@ export async function withSessionLock<T>(
 }
 
 export function isValidAudioSignature(bytes: Uint8Array): boolean {
-  if (bytes.length < 4) return false;
+  return detectAudioMimeFromBytes(bytes) !== null;
+}
+
+export function detectAudioMimeFromBytes(bytes: Uint8Array): string | null {
+  if (bytes.length < 4) return null;
   // WebM/EBML: 1A 45 DF A3
   if (
     bytes[0] === 0x1a &&
@@ -74,7 +78,7 @@ export function isValidAudioSignature(bytes: Uint8Array): boolean {
     bytes[2] === 0xdf &&
     bytes[3] === 0xa3
   ) {
-    return true;
+    return "audio/webm";
   }
   // WAV/RIFF: 52 49 46 46
   if (
@@ -83,7 +87,7 @@ export function isValidAudioSignature(bytes: Uint8Array): boolean {
     bytes[2] === 0x46 &&
     bytes[3] === 0x46
   ) {
-    return true;
+    return "audio/wav";
   }
   // OGG: 4F 67 67 53
   if (
@@ -92,14 +96,14 @@ export function isValidAudioSignature(bytes: Uint8Array): boolean {
     bytes[2] === 0x67 &&
     bytes[3] === 0x53
   ) {
-    return true;
+    return "audio/ogg";
   }
   // MP3: ID3 or MPEG sync word (0xFF 0xE0+)
   if (
     (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) ||
     (bytes[0] === 0xff && (bytes[1]! & 0xe0) === 0xe0)
   ) {
-    return true;
+    return "audio/mpeg";
   }
   // MP4 / M4A: "ftyp" at offset 4
   if (
@@ -109,7 +113,36 @@ export function isValidAudioSignature(bytes: Uint8Array): boolean {
     bytes[6] === 0x79 &&
     bytes[7] === 0x70
   ) {
-    return true;
+    return "audio/mp4";
   }
-  return false;
+  return null;
+}
+
+const ALLOWED_STT_MIME_TYPES = new Set([
+  "audio/webm",
+  "audio/mp4",
+  "audio/m4a",
+  "audio/wav",
+  "audio/ogg",
+  "audio/mpeg",
+  "audio/mp3",
+]);
+
+/**
+ * Strips MIME parameters such as ";codecs=opus" because Sarvam's
+ * /speech-to-text endpoint strictly allowlists bare MIME types.
+ */
+export function normalizeAudioMimeType(
+  rawMime: string | undefined | null,
+  bytes?: Uint8Array
+): string {
+  const base = (rawMime || "").split(";", 1)[0]?.trim().toLowerCase() || "";
+  if (ALLOWED_STT_MIME_TYPES.has(base)) {
+    return base;
+  }
+  if (bytes) {
+    const detected = detectAudioMimeFromBytes(bytes);
+    if (detected) return detected;
+  }
+  return "audio/webm";
 }

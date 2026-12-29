@@ -8,7 +8,8 @@ import {
 } from "@/lib/server/quota";
 import { getSarvamAdapter } from "@/lib/server/sarvam";
 import {
-  isValidAudioSignature,
+  detectAudioMimeFromBytes,
+  normalizeAudioMimeType,
   requireOwnedSession,
   withSessionLock,
 } from "@/lib/server/session-helpers";
@@ -76,7 +77,8 @@ export async function POST(
     }
 
     const rawBytes = new Uint8Array(await fileEntry.arrayBuffer());
-    if (!isValidAudioSignature(rawBytes)) {
+    const detectedMime = detectAudioMimeFromBytes(rawBytes);
+    if (!detectedMime) {
       throw new AppError(
         400,
         "UNSUPPORTED_AUDIO",
@@ -90,7 +92,8 @@ export async function POST(
       LIMITS.PROVIDER_MAX_AUDIO_SECONDS,
       Math.max(1, Number.isFinite(durationRaw) ? durationRaw : 8)
     );
-    const mimeType = fileEntry.type || "audio/webm";
+    // Prefer magic-byte detected container type and strip ";codecs=..." parameters
+    const mimeType = detectedMime || normalizeAudioMimeType(fileEntry.type, rawBytes);
     const originalName =
       "name" in fileEntry && typeof fileEntry.name === "string"
         ? fileEntry.name

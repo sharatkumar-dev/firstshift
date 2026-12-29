@@ -3,6 +3,7 @@ import type { Language, Scenario, Turn } from "@/lib/shared/types";
 import { getServerConfig } from "../env";
 import { AppError } from "../errors";
 import { buildEvaluationMessages, buildRoleplayMessages } from "../prompts";
+import { normalizeAudioMimeType } from "../session-helpers";
 import type {
   EvalRawResult,
   RoleplayResult,
@@ -139,8 +140,11 @@ export class LiveSarvamAdapter implements SarvamAdapter {
     estimatedSeconds: number;
   }): Promise<SttResult> {
     const cfg = getServerConfig();
+    const cleanMime = normalizeAudioMimeType(params.mimeType || params.file.type);
+    const rawBytes = new Uint8Array(await params.file.arrayBuffer());
+    const cleanBlob = new Blob([rawBytes], { type: cleanMime });
     const form = new FormData();
-    form.append("file", params.file, params.filename);
+    form.append("file", cleanBlob, params.filename);
     form.append("model", cfg.sttModel);
     form.append("mode", "codemix");
     form.append("language_code", "unknown");
@@ -156,6 +160,7 @@ export class LiveSarvamAdapter implements SarvamAdapter {
     );
 
     if (!res.ok) {
+      console.error("[FirstShift STT]", { status: res.status, mime: cleanMime });
       throw mapUpstreamStatus(res.status, "Speech transcription");
     }
 

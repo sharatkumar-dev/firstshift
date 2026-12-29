@@ -109,8 +109,10 @@ export class VoiceRecorder {
           1,
           Math.round((Date.now() - this.startedAt) / 1000)
         );
-        const type = recorder.mimeType || this.mimeType || "audio/webm";
-        const blob = new Blob(this.chunks, { type });
+        const rawType = recorder.mimeType || this.mimeType || "audio/webm";
+        // Strip ";codecs=..." parameters so multipart Content-Type passes strict provider allowlists
+        const cleanType = rawType.split(";", 1)[0]?.trim().toLowerCase() || "audio/webm";
+        const blob = new Blob(this.chunks, { type: cleanType });
         this.cleanupStream();
         if (this.cancelled || blob.size === 0) {
           resolve(null);
@@ -118,7 +120,7 @@ export class VoiceRecorder {
         }
         resolve({
           blob,
-          mimeType: type,
+          mimeType: cleanType,
           extension: this.extension,
           durationSeconds: Math.min(LIMITS.MAX_RECORDING_SECONDS, durationSeconds),
         });
